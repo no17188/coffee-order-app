@@ -1,0 +1,42 @@
+databases:
+  - name: coffee-order-db
+    databaseName: coffee_order_db
+    user: coffee_order_user
+    plan: free
+
+services:
+  - type: web
+    name: coffee-order-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: "true"
+      - key: AUTO_SEED
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: coffee-order-db
+          property: connectionString
+
+  - type: web
+    name: coffee-order-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: coffee-order-backend
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
